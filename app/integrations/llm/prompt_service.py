@@ -17,11 +17,15 @@ CHANGELOG_JSON_SCHEMA = """{
 }"""
 
 
-def changelog_prompt(commits: list[ProcessedCommit] | list[dict[str, Any]] | str) -> str:
+def changelog_prompt(
+    commits: list[ProcessedCommit] | list[dict[str, Any]] | str | dict[str, Any],
+) -> str:
     """Build the changelog analysis prompt from processed commit data."""
 
     if isinstance(commits, str):
         commit_block = commits
+    elif isinstance(commits, dict):
+        commit_block = json.dumps(commits, indent=2)
     else:
         serialized: list[dict[str, Any]] = []
         for commit in commits:

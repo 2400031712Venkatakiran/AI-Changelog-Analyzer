@@ -52,8 +52,9 @@ class LLMService:
         except LLMConfigurationError:
             raise
         except Exception as exc:
+            logger.exception("Gemini API request failed")
             raise LLMError(f"Gemini request failed: {exc}") from exc
-
+        
         text = getattr(response, "text", None)
         logger.info("Received Gemini response; validating JSON schema")
         return parse_changelog_output(text)

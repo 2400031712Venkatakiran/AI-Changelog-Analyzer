@@ -30,6 +30,28 @@ class Settings(BaseSettings):
         default=15,
         validation_alias="GITHUB_TIMEOUT_SECONDS",
     )
+    context_token_budget: int = Field(
+        default=12_000,
+        ge=256,
+        validation_alias="CONTEXT_TOKEN_BUDGET",
+    )
+    context_max_diff_chars: int = Field(
+        default=6_000,
+        ge=1,
+        validation_alias="CONTEXT_MAX_DIFF_CHARS",
+    )
+    context_filter_generated: bool = Field(
+        default=True,
+        validation_alias="CONTEXT_FILTER_GENERATED",
+    )
+    context_filter_lock_files: bool = Field(
+        default=True,
+        validation_alias="CONTEXT_FILTER_LOCK_FILES",
+    )
+    context_filter_binary: bool = Field(
+        default=True,
+        validation_alias="CONTEXT_FILTER_BINARY",
+    )
     log_level: str = Field(default="INFO", validation_alias="LOG_LEVEL")
 
     @field_validator("gemini_api_key", "github_token", mode="before")

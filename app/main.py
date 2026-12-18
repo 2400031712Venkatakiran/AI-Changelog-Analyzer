@@ -4,6 +4,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app.api.routes.changelog import router as changelog_router
+from app.api.routes.investigation import router as investigation_router
 from app.core.exceptions import (
     ChangelogAnalyzerError,
     ChangelogParseError,
@@ -68,11 +69,15 @@ def create_app() -> FastAPI:
     configure_logging()
     app = FastAPI(
         title="Changelog Analyzer",
-        description="Generate structured changelogs from GitHub commit history using Gemini.",
+        description=(
+            "Generate structured changelogs and investigate GitHub repository changes "
+            "using Gemini and LangGraph."
+        ),
         version="0.1.0",
     )
     register_exception_handlers(app)
     app.include_router(changelog_router)
+    app.include_router(investigation_router)
     return app
 
 

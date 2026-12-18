@@ -19,5 +19,14 @@ def test_empty_secrets_become_none():
 
 
 def test_default_model_is_not_empty():
-    settings = Settings(gemini_api_key="k")
+    settings = Settings(gemini_api_key="k", _env_file=None)
     assert settings.llm_model == "gemini-2.5-flash"
+
+
+def test_context_defaults():
+    settings = Settings(gemini_api_key="k", _env_file=None)
+    assert settings.context_token_budget == 12_000
+    assert settings.context_max_diff_chars == 6_000
+    assert settings.context_filter_generated is True
+    assert settings.context_filter_lock_files is True
+    assert settings.context_filter_binary is True
