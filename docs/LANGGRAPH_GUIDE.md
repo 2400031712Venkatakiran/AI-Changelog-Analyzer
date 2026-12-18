@@ -100,3 +100,12 @@ curl.exe -X POST "http://127.0.0.1:8000/ai_changelog_investigation?owner=octocat
 
 The existing `/ai_changelog_analyzer` endpoint and the separate stdio MCP
 server remain available.
+
+## Guardrails and observability
+
+Repository inputs are validated before graph execution. Repository text is
+treated as untrusted prompt data, and secrets are redacted from logs and
+reports. Optional LangSmith tracing is controlled by `LANGSMITH_TRACING_ENABLED`
+and `LANGSMITH_API_KEY`; disabled tracing leaves graph behavior unchanged.
+The graph and external services record latency and retry metrics through the
+shared structured observability module.

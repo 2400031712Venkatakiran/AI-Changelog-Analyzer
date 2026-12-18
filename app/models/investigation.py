@@ -24,7 +24,8 @@ class PotentialBreakingChange(BaseModel):
     description: str
     source: Literal["commit_diff", "gemini_analysis"]
     evidence: list[str] = Field(default_factory=list)
-    classification: Literal["potential"] = "potential"
+    classification: Literal["confirmed", "potential", "insufficient"] = "potential"
+    evidence_status: Literal["confirmed", "potential", "insufficient"] = "potential"
 
 
 class InvestigationReport(BaseModel):

@@ -3,6 +3,18 @@
 import logging
 
 from app.config import get_settings
+from app.core.guardrails import redact_secrets
+
+
+class SecretRedactionFilter(logging.Filter):
+    def filter(self, record: logging.LogRecord) -> bool:
+        record.msg = redact_secrets(record.msg)
+        if record.args:
+            record.args = tuple(
+                redact_secrets(arg) if isinstance(arg, str) else arg
+                for arg in record.args
+            )
+        return True
 
 
 def configure_logging() -> None:
@@ -17,3 +29,5 @@ def configure_logging() -> None:
     )
     logging.getLogger("httpx").setLevel(logging.WARNING)
     logging.getLogger("google_genai").setLevel(logging.WARNING)
+    for handler in logging.getLogger().handlers:
+        handler.addFilter(SecretRedactionFilter())

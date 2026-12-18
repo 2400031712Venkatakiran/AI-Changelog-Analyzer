@@ -10,6 +10,7 @@ from app.models.investigation import (
     ChangeCategories,
     InvestigationReport,
 )
+from app.core.guardrails import redact_secrets
 
 
 def generate_report(state: InvestigationState) -> dict:
@@ -79,7 +80,7 @@ def generate_report(state: InvestigationState) -> dict:
         status="completed" if commits else "empty",
         commit_count=len(commits),
         commit_summaries=[
-            f"{commit.sha[:7]}: {commit.message}"
+            redact_secrets(f"{commit.sha[:7]}: {commit.message}")
             for commit in commits
         ],
         changelog=changelog,

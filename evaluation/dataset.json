@@ -1,0 +1,74 @@
+[
+  {
+    "id": "feature-addition",
+    "scenario": "feature",
+    "commit_message": "Add login form",
+    "relevant_files": ["src/auth/login.ts"],
+    "reference_changelog": {
+      "features": ["Added login form"]
+    }
+  },
+  {
+    "id": "bug-fix",
+    "scenario": "bug_fix",
+    "commit_message": "Fix session expiry",
+    "relevant_files": ["src/auth/session.py"],
+    "reference_changelog": {
+      "bug_fixes": ["Fixed session expiry"]
+    }
+  },
+  {
+    "id": "refactoring",
+    "scenario": "refactor",
+    "commit_message": "Refactor repository service",
+    "relevant_files": ["src/services/repository.py"],
+    "reference_changelog": {
+      "improvements": ["Refactored repository service"]
+    }
+  },
+  {
+    "id": "documentation",
+    "scenario": "documentation",
+    "commit_message": "Update API guide",
+    "relevant_files": ["docs/api.md"],
+    "reference_changelog": {
+      "documentation": ["Updated API guide"]
+    }
+  },
+  {
+    "id": "dependency-change",
+    "scenario": "dependency",
+    "commit_message": "Upgrade HTTP library",
+    "relevant_files": ["requirements.txt"],
+    "reference_changelog": {
+      "dependency_changes": ["Updated HTTP dependency"]
+    }
+  },
+  {
+    "id": "api-modification",
+    "scenario": "api",
+    "commit_message": "Change public API route",
+    "relevant_files": ["src/routes/api.ts"],
+    "reference_changelog": {
+      "potential_breaking_changes": ["Public API route changed"]
+    }
+  },
+  {
+    "id": "potential-breaking-change",
+    "scenario": "potential_breaking",
+    "commit_message": "Remove legacy endpoint",
+    "relevant_files": ["src/routes/api.ts"],
+    "reference_changelog": {
+      "breaking_changes": ["Removed legacy endpoint"]
+    }
+  },
+  {
+    "id": "insufficient-evidence",
+    "scenario": "insufficient_evidence",
+    "commit_message": "",
+    "relevant_files": [],
+    "reference_changelog": {
+      "breaking_changes": []
+    }
+  }
+]

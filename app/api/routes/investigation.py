@@ -11,6 +11,7 @@ from pydantic import ValidationError
 from app.agents.graph import get_investigation_graph
 from app.agents.state import InvestigationState
 from app.models.investigation import InvestigationReport
+from app.core.guardrails import validate_commit_limit, validate_repository_name
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -41,6 +42,8 @@ def investigate_repository(
         InvestigationState,
     ] = Depends(get_investigation_graph),
 ) -> InvestigationReport:
+    validate_repository_name(owner, repo)
+    validate_commit_limit(limit)
     thread_id = f"investigation:{uuid4()}"
     try:
         state = graph.invoke(
@@ -51,7 +54,16 @@ def investigate_repository(
                 "thread_id": thread_id,
                 "current_status": "pending",
             },
-            config={"configurable": {"thread_id": thread_id}},
+            config={
+                "configurable": {"thread_id": thread_id},
+                "run_name": "repository-investigation",
+                "tags": ["changelog-analyzer", "repository-investigation"],
+                "metadata": {
+                    "owner": owner,
+                    "repo": repo,
+                    "limit": limit,
+                },
+            },
         )
     except ValidationError as exc:
         raise HTTPException(status_code=422, detail="Invalid investigation input") from exc

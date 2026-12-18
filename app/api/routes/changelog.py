@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, Query
 from app.api.dependencies import get_changelog_service
 from app.models.changelog import ChangelogResult
 from app.services.changelog_service import ChangelogService
+from app.core.guardrails import validate_commit_limit, validate_repository_name
 
 router = APIRouter()
 
@@ -21,4 +22,7 @@ def generate_changelog(
     ),
     service: ChangelogService = Depends(get_changelog_service),
 ) -> ChangelogResult:
+    validate_repository_name(owner, repo)
+    if limit is not None:
+        validate_commit_limit(limit)
     return service.generate(owner=owner, repo=repo, limit=limit)

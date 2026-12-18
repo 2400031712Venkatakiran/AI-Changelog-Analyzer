@@ -20,7 +20,7 @@ def test_empty_secrets_become_none():
 
 def test_default_model_is_not_empty():
     settings = Settings(gemini_api_key="k", _env_file=None)
-    assert settings.llm_model == "gemini-2.5-flash"
+    assert settings.llm_model == "gemini-3.5-flash-lite"
 
 
 def test_context_defaults():

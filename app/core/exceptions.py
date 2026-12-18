@@ -35,3 +35,7 @@ class LLMConfigurationError(LLMError):
 
 class ChangelogParseError(ChangelogAnalyzerError):
     """The model response was not valid changelog JSON."""
+
+
+class LangSmithEvaluationError(ChangelogAnalyzerError):
+    """LangSmith dataset or experiment integration failed."""

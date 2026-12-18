@@ -149,3 +149,42 @@ for graph routing, checkpointing, and invocation details.
 ## Compatibility
 
 Root modules `main.py`, `llm_service.py`, `prompt_service.py`, and `GithubService/github_service.py` re-export the Phase 1 implementations so previous import paths keep working.
+
+## Guardrails and observability
+
+Repository names, commit limits, thread IDs, and request payload sizes are
+validated before external operations. Commit messages and patches are wrapped
+as untrusted repository content, and secret-like values are redacted in prompts,
+logs, reports, and errors.
+
+LangSmith tracing is optional:
+
+```text
+LANGSMITH_TRACING_ENABLED=true
+LANGSMITH_API_KEY=<key>
+LANGSMITH_PROJECT=changelog-analyzer
+```
+
+Leave tracing disabled unless credentials are configured. The application also
+tracks GitHub/Gemini latency, context-preparation latency, request success and
+failure counts, provider or estimated token usage, and configurable cost
+estimates.
+
+Run the offline retrieval evaluation:
+
+```powershell
+python -m app.evaluation.runner --dataset evaluation/dataset.json --output evaluation/results.json --k 5
+```
+
+Run the LangSmith experiment against the existing
+`changelog-analyzer-evaluation` dataset:
+
+```powershell
+python -m app.evaluation.langsmith_experiment --dataset changelog-analyzer-evaluation --experiment changelog-analyzer-first-evaluation
+```
+
+Evaluate one selected dataset example only:
+
+```powershell
+python -m app.evaluation.langsmith_experiment --dataset changelog-analyzer-evaluation --experiment changelog-analyzer-first-evaluation --example-id <EXAMPLE_ID>
+```

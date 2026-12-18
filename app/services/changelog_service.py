@@ -9,6 +9,7 @@ from app.integrations.llm.llm_service import LLMService
 from app.integrations.llm.prompt_service import changelog_prompt
 from app.models.changelog import ChangelogResult, ProcessedCommit
 from app.services.context_engineering import ContextEngineeringService
+from app.core.guardrails import evidence_text_for_commits
 
 
 class ChangelogService:
@@ -51,4 +52,5 @@ class ChangelogService:
         """Analyze already retrieved commits without repeating GitHub requests."""
 
         prompt = changelog_prompt(context if context is not None else commits)
-        return self._llm.analyze_changelog(prompt)
+        evidence_text = evidence_text_for_commits(commits)
+        return self._llm.analyze_changelog(prompt, evidence_text=evidence_text)

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import logging
+import random
+import time
 from typing import Any
 
 import requests
@@ -15,6 +17,7 @@ from app.core.exceptions import (
     RepositoryNotFoundError,
 )
 from app.models.changelog import ChangedFile, ProcessedCommit
+from app.core.observability import timed_metric
 
 logger = logging.getLogger(__name__)
 
@@ -44,41 +47,57 @@ class GitHubService:
 
     def _request(self, method: str, url: str, **kwargs: Any) -> requests.Response:
         timeout = kwargs.pop("timeout", self._settings.github_timeout_seconds)
-        try:
-            logger.info("GitHub request %s %s", method, url)
-            response = self._session.request(
-                method,
-                url,
-                headers=self._headers(),
-                timeout=timeout,
-                **kwargs,
-            )
-        except requests.exceptions.RequestException as exc:
-            raise GitHubAPIError(f"GitHub request failed: {exc}") from exc
+        attempts = self._settings.github_retry_attempts
+        last_request_error: requests.exceptions.RequestException | None = None
+        for attempt in range(attempts):
+            try:
+                logger.info("GitHub request %s %s", method, url)
+                with timed_metric("github_api_latency_ms"):
+                    response = self._session.request(
+                        method,
+                        url,
+                        headers=self._headers(),
+                        timeout=timeout,
+                        **kwargs,
+                    )
+            except requests.exceptions.Timeout as exc:
+                last_request_error = exc
+                if attempt + 1 < attempts:
+                    time.sleep(self._settings.retry_backoff_seconds * (2 ** attempt) * (1 + random.random()))
+                    continue
+                raise GitHubAPIError(f"GitHub request timed out: {exc}") from exc
+            except requests.exceptions.RequestException as exc:
+                raise GitHubAPIError(f"GitHub request failed: {exc}") from exc
 
-        if response.status_code == 404:
-            raise RepositoryNotFoundError(
-                "GitHub repository or commit was not found",
-                status_code=404,
-            )
-        if response.status_code in {401, 403} and "rate limit" in response.text.lower():
-            raise GitHubRateLimitError(
-                "GitHub API rate limit exceeded",
-                status_code=response.status_code,
-            )
-        if response.status_code in {401, 403}:
-            raise GitHubAuthenticationError(
-                "GitHub authentication failed",
-                status_code=response.status_code,
-            )
-        try:
-            response.raise_for_status()
-        except requests.exceptions.HTTPError as exc:
-            raise GitHubAPIError(
-                f"GitHub HTTP error: {exc}",
-                status_code=response.status_code,
-            ) from exc
-        return response
+            if response.status_code == 404:
+                raise RepositoryNotFoundError(
+                    "GitHub repository or commit was not found",
+                    status_code=404,
+                )
+            if response.status_code in {401, 403} and "rate limit" in response.text.lower():
+                raise GitHubRateLimitError(
+                    "GitHub API rate limit exceeded",
+                    status_code=response.status_code,
+                )
+            if response.status_code in {401, 403}:
+                raise GitHubAuthenticationError(
+                    "GitHub authentication failed",
+                    status_code=response.status_code,
+                )
+            if response.status_code in {429, 502, 503, 504} and attempt + 1 < attempts:
+                time.sleep(self._settings.retry_backoff_seconds * (2 ** attempt) * (1 + random.random()))
+                continue
+            try:
+                response.raise_for_status()
+            except requests.exceptions.HTTPError as exc:
+                raise GitHubAPIError(
+                    f"GitHub HTTP error: {exc}",
+                    status_code=response.status_code,
+                ) from exc
+            return response
+        if last_request_error is not None:
+            raise GitHubAPIError(f"GitHub request timed out: {last_request_error}") from last_request_error
+        raise GitHubAPIError("GitHub request failed after bounded retries")
 
     def list_commits(
         self,
@@ -132,28 +151,42 @@ class GitHubService:
         files = commit_detail.get("files") or []
         changed: list[ChangedFile] = []
         for file in files:
-            changed.append(
-                ChangedFile(
-                    filename=file["filename"],
-                    status=file["status"],
-                    additions=file["additions"],
-                    deletions=file["deletions"],
-                    patch=file.get("patch"),
+            try:
+                filename = str(file.get("filename", "")).strip()
+                if not filename:
+                    continue
+                changed.append(
+                    ChangedFile(
+                        filename=filename,
+                        status=str(file.get("status") or "modified"),
+                        additions=int(file.get("additions") or 0),
+                        deletions=int(file.get("deletions") or 0),
+                        patch=file.get("patch"),
+                    )
                 )
-            )
+            except (TypeError, ValueError):
+                continue
         return changed
 
     def to_processed_commits(self, commit_list: list[dict[str, Any]]) -> list[ProcessedCommit]:
         processed: list[ProcessedCommit] = []
         for commit in commit_list:
-            processed.append(
-                ProcessedCommit(
-                    sha=commit["sha"],
-                    message=commit["commit"]["message"],
-                    author=commit["commit"]["author"]["name"],
-                    date=commit["commit"]["author"]["date"],
+            try:
+                sha = str(commit.get("sha") or "").strip()
+                commit_data = commit.get("commit") or {}
+                author_data = commit_data.get("author") or {}
+                if not sha:
+                    continue
+                processed.append(
+                    ProcessedCommit(
+                        sha=sha,
+                        message=str(commit_data.get("message") or ""),
+                        author=str(author_data.get("name") or "Unknown"),
+                        date=str(author_data.get("date") or ""),
+                    )
                 )
-            )
+            except (AttributeError, TypeError):
+                continue
         return processed
 
     def get_processed_commits(

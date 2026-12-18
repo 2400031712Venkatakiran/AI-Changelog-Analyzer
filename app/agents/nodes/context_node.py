@@ -4,6 +4,7 @@ import logging
 
 from app.agents.state import InvestigationState
 from app.services.context_engineering import ContextEngineeringService
+from app.core.observability import timed_metric
 
 logger = logging.getLogger(__name__)
 
@@ -13,12 +14,13 @@ def prepare_repository_context(
     context_service: ContextEngineeringService,
 ) -> dict:
     try:
-        context = context_service.prepare(
-            owner=state["owner"],
-            repo=state["repo"],
-            commits=state.get("commits", []),
-            commit_details=state.get("commit_details", []),
-        )
+        with timed_metric("context_preparation_ms"):
+            context = context_service.prepare(
+                owner=state["owner"],
+                repo=state["repo"],
+                commits=state.get("commits", []),
+                commit_details=state.get("commit_details", []),
+            )
         metadata = context["context_metadata"]
         return {
             "assembled_context": context,
